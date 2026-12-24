@@ -5,3 +5,4 @@ ios/*.xcodeproj
 xcuserdata/
 DerivedData/
 ios/Info.plist
+ios/build/
