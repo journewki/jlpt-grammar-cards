@@ -41,13 +41,13 @@ struct SettingsView: View {
                     ForEach(StudySettings.sessionSizeOptions, id: \.self) { Text("\($0)장").tag($0) }
                 }
                 VStack(alignment: .leading) {
-                    Text("모름 카드 비율 \(Int((reviewRatio * 100).rounded()))%")
+                    Text("복습 카드 비율 \(Int((reviewRatio * 100).rounded()))%")
                     Slider(value: $reviewRatio, in: 0...0.8, step: 0.1)
                 }
             } header: {
                 Text("학습")
             } footer: {
-                Text("한 사이클 중 이 비율만큼 예전에 모름으로 표시한 카드가 섞여 나오고, 나머지는 새 카드로 채워져요.")
+                Text("한 사이클 중 이 비율만큼 복습할 때가 된 카드(모름 카드, 복습 날짜가 된 알고 있음 카드)가 나오고 나머지는 새 카드로 채워져요. 알고 있음을 누를 때마다 다음 복습까지 간격이 1일 → 3일 → 7일 → 14일 → 30일 → 60일 → 120일로 늘어나고, 모름을 누르면 처음부터 다시 시작해요. 처음 본 카드를 바로 알고 있음으로 하면 3일 뒤에 다시 나와요.")
             }
 
             Section("카드 표시") {

@@ -8,7 +8,7 @@ enum ProgressRepository {
         let all = (try? context.fetch(FetchDescriptor<CardProgress>())) ?? []
         var result: [Int: ProgressSnapshot] = [:]
         for p in all {
-            result[p.grammarNo] = ProgressSnapshot(status: p.status, unknownCount: p.unknownCount, lastReviewedAt: p.lastReviewedAt)
+            result[p.grammarNo] = p.snapshot
         }
         return result
     }

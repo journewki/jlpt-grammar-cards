@@ -57,11 +57,11 @@ struct LevelView: View {
                         .font(.headline)
                 }
                 Button {
-                    open(.unknownOnly)
+                    open(.reviewOnly)
                 } label: {
-                    Label("모름 카드만 복습 (\(min(cardsPerSession, stats.unknown))장)", systemImage: "arrow.counterclockwise")
+                    Label("복습할 카드만 (\(min(cardsPerSession, stats.due))장)", systemImage: "arrow.counterclockwise")
                 }
-                .disabled(stats.unknown == 0)
+                .disabled(stats.due == 0)
             }
 
             Section {

@@ -4,10 +4,10 @@ import SwiftUI
 /// 한 사이클 학습 화면. 오른쪽으로 밀면 "알고 있음", 왼쪽으로 밀면 "모름".
 struct StudyView: View {
     enum Mode {
-        /// 모름 카드 + 새 카드 섞기
+        /// 복습 카드 + 새 카드 섞기
         case mixed
-        /// 모름 카드만
-        case unknownOnly
+        /// 복습할 때가 된 카드만 (모름 + 복습 날짜가 된 알고 있음)
+        case reviewOnly
     }
 
     let level: JLPTLevel
@@ -164,8 +164,8 @@ struct StudyView: View {
         switch mode {
         case .mixed:
             pool = all
-        case .unknownOnly:
-            pool = all.filter { progress[$0.no]?.status == .unknown }
+        case .reviewOnly:
+            pool = all.filter { progress[$0.no]?.isDue() == true }
             effective.reviewRatio = 1
         }
         let cards = SessionBuilder.build(grammar: pool, progress: progress, settings: effective)
@@ -217,8 +217,8 @@ struct SessionResultView: View {
                     stat("알고 있음", session.knownNos.count, .green)
                     stat("모름", session.unknownNos.count, .red)
                 }
-                if !session.unknownNos.isEmpty {
-                    Text("모름 카드는 다음 사이클에 새 카드와 섞여서 다시 나와요.")
+                if !session.cards.isEmpty {
+                    Text("모름 카드는 다음 사이클에 다시 나오고,\n알고 있음 카드는 1일 → 3일 → 7일 … 간격으로 복습해요.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)

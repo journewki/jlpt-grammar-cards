@@ -110,4 +110,50 @@ final class SessionBuilderTests: XCTestCase {
                                           settings: StudySettings(cardsPerSession: 10, reviewRatio: 0.4), using: &rng)
         XCTAssertEqual(picked.count, 5)
     }
+
+    func testKnownCardReturnsOnlyWhenDue() {
+        let cards = (1...30).map(card)
+        let now = Date()
+        var progress: [Int: ProgressSnapshot] = [:]
+        // 1~3: 복습 날짜 지남, 4~10: 아직 안 됨
+        for no in 1...3 { progress[no] = ProgressSnapshot(status: .known, unknownCount: 0, lastReviewedAt: now, streak: 1, dueAt: now.addingTimeInterval(-60)) }
+        for no in 4...10 { progress[no] = ProgressSnapshot(status: .known, unknownCount: 0, lastReviewedAt: now, streak: 1, dueAt: now.addingTimeInterval(86400)) }
+        var rng = FixedRNG()
+        let picked = SessionBuilder.build(grammar: cards, progress: progress,
+                                          settings: StudySettings(cardsPerSession: 10, reviewRatio: 0.4), now: now, using: &rng)
+        XCTAssertEqual(Set(picked.filter { $0.no <= 10 }.map(\.no)), Set(1...3), "복습 날짜가 된 카드만 다시 나옴")
+        XCTAssertEqual(picked.count, 10)
+    }
+
+    func testStudiesAheadWhenNothingElseLeft() {
+        let cards = (1...5).map(card)
+        let now = Date()
+        var progress: [Int: ProgressSnapshot] = [:]
+        for no in 1...5 { progress[no] = ProgressSnapshot(status: .known, unknownCount: 0, lastReviewedAt: now, streak: 3, dueAt: now.addingTimeInterval(86400 * Double(no))) }
+        var rng = FixedRNG()
+        let picked = SessionBuilder.build(grammar: cards, progress: progress,
+                                          settings: StudySettings(cardsPerSession: 10, reviewRatio: 0.4), now: now, using: &rng)
+        XCTAssertEqual(picked.count, 5, "새 카드가 없으면 복습 날짜가 가까운 카드로 채움")
+    }
+
+    func testReviewIntervalsGrow() {
+        XCTAssertEqual(ReviewSchedule.nextStreak(current: 0, wasNew: true, known: true), 2, "처음 보고 알고 있음 → 3일")
+        XCTAssertEqual(ReviewSchedule.nextStreak(current: 4, wasNew: false, known: false), 0, "모름 → 처음부터")
+        let days = (1...9).map { ReviewSchedule.intervalDays(streak: $0) }
+        XCTAssertEqual(days, [1, 3, 7, 14, 30, 60, 120, 120, 120])
+        XCTAssertEqual(ReviewSchedule.intervalDays(streak: 0), 0)
+
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "Asia/Seoul")!
+        let evening = cal.date(from: DateComponents(year: 2026, month: 1, day: 10, hour: 23))!
+        let due = ReviewSchedule.dueDate(streak: 1, from: evening, calendar: cal)
+        XCTAssertEqual(due, cal.date(from: DateComponents(year: 2026, month: 1, day: 11)), "1일 뒤 = 다음 날 0시")
+    }
+
+    func testLegacyKnownCardBecomesDueNextDay() {
+        let seen = Date().addingTimeInterval(-86400 * 3)
+        let due = ReviewSchedule.effectiveDue(status: .known, streak: 0, dueAt: nil, lastReviewedAt: seen)
+        XCTAssertNotNil(due)
+        XCTAssertLessThan(due!, Date())
+    }
 }

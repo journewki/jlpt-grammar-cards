@@ -6,13 +6,16 @@ struct LevelStats {
     let total: Int
     let known: Int
     let unknown: Int
+    /// 지금 복습할 때가 된 카드 (모름 + 복습 날짜가 된 알고 있음)
+    let due: Int
     var fresh: Int { max(total - known - unknown, 0) }
 
-    init(level: JLPTLevel, progress: [CardProgress]) {
+    init(level: JLPTLevel, progress: [CardProgress], now: Date = .now) {
         let mine = progress.filter { $0.levelRaw == level.rawValue }
         total = ContentStore.cards(level).count
         known = mine.filter { $0.status == .known }.count
         unknown = mine.filter { $0.status == .unknown }.count
+        due = mine.filter { $0.snapshot.isDue(at: now) }.count
     }
 }
 
@@ -49,7 +52,7 @@ struct HomeView: View {
                         }
                     }
                 } footer: {
-                    Text("모름으로 표시한 문법은 다음 학습 때 새 문법과 섞여서 다시 나와요.")
+                    Text("모름 문법은 다음 학습 때 다시 나오고, 알고 있음 문법도 1일 → 3일 → 7일 … 간격으로 복습해요.")
                 }
             }
             .navigationTitle("JLPT 문법 카드")
@@ -79,7 +82,14 @@ private struct LevelRow: View {
                 .background(Color.accentColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
                 .foregroundStyle(Color.accentColor)
             VStack(alignment: .leading, spacing: 6) {
-                Text("\(stats.total)개 문법").font(.headline)
+                HStack {
+                    Text("\(stats.total)개 문법").font(.headline)
+                    if stats.due > 0 {
+                        Text("복습 \(stats.due)")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.orange)
+                    }
+                }
                 StatsBar(stats: stats)
                 HStack(spacing: 10) {
                     legend("알고 있음 \(stats.known)", .green)

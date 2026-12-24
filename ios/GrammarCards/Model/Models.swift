@@ -72,6 +72,10 @@ final class CardProgress {
     var unknownCount: Int = 0
     var lastReviewedAt: Date?
     var isBookmarked: Bool = false
+    /// 연속으로 "알고 있음"을 누른 횟수. 다음 복습 간격을 정한다 (ReviewSchedule)
+    var streak: Int = 0
+    /// 다음 복습 날짜. 이 날짜가 지나면 사이클에 복습 카드로 다시 나온다.
+    var dueAt: Date?
 
     var status: CardStatus {
         get { CardStatus(rawValue: statusRaw) ?? .new }
@@ -88,9 +92,20 @@ final class CardProgress {
         self.levelRaw = level.rawValue
     }
 
-    /// "알고 있음" / "모름" 버튼 처리.
-    /// 모름 → 다음 사이클들에 새 카드와 섞여 계속 나옴. 나중에 알고 있음을 누르면 졸업.
+    var snapshot: ProgressSnapshot {
+        ProgressSnapshot(status: status, unknownCount: unknownCount, lastReviewedAt: lastReviewedAt,
+                         streak: streak, dueAt: ReviewSchedule.effectiveDue(status: status, streak: streak,
+                                                                            dueAt: dueAt, lastReviewedAt: lastReviewedAt))
+    }
+
+    /// "알고 있음" / "모름" 버튼 처리 (간격 반복).
+    /// 모름 → 연속 기록이 끊기고 다음 사이클에 바로 다시 나옴.
+    /// 알고 있음 → 누를 때마다 다음 복습 간격이 1일 → 3일 → 7일 … 로 늘어남.
     func record(known: Bool, at date: Date = .now) {
+        // 간격 반복 도입 전에 알고 있음으로 표시한 카드는 1회 맞힌 것으로 본다
+        let current = (status == .known && streak == 0) ? 1 : streak
+        streak = ReviewSchedule.nextStreak(current: current, wasNew: status == .new, known: known)
+        dueAt = ReviewSchedule.dueDate(streak: streak, from: date)
         lastReviewedAt = date
         if known {
             status = .known
